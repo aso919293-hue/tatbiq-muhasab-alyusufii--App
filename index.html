@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>محاسب اليوسفي - النسخة التجارية</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<style>
+    @import url('https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700&display=swap');
+    body { font-family: 'Tajawal', sans-serif; background-color: #f4f7f9; padding-bottom: 24px; }
+    .header-bg { background: linear-gradient(135deg, #004e92, #000428); }
+    .nav-card { background: white; border-radius: 15px; padding: 15px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1); cursor: pointer; transition: 0.3s; }
+    .nav-card:active { transform: scale(0.95); }
+    .menu-item { border-bottom: 1px solid #edf2f7; padding: 12px 15px; display: flex; justify-content: space-between; align-items: center; cursor: pointer; }
+    .menu-item:last-child { border-bottom: none; }
+    .dropdown-content { display: none; background: #fff; }
+    .dropdown-content.active { display: block; animation: slideDown 0.3s ease-out; }
+    @keyframes slideDown { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
+
+    @media print {
+        .no-print { display: none !important; }
+        body { background: white; padding: 0; }
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th, td { border: 1px solid #000; padding: 8px; text-align: center; font-size: 12px; }
+    }
+</style>
+</head>
+<body class="pb-24">
+
+<!-- الهيدر -->
+<div class="header-bg text-white p-4 shadow-xl sticky top-0 z-50 no-print">
+    <div class="flex justify-between items-center mb-2">
+        <div class="flex items-center gap-3">
+            <i class="fas fa-bars text-xl" onclick="toggleSidebar()"></i>
+            <h1 class="text-lg font-bold">محاسب اليوسفي Soft</h1>
+        </div>
+        <div class="flex gap-4 items-center">
+            <i class="fas fa-bell text-xl"></i>
+            <i class="fas fa-share-alt text-xl"></i>
+        </div>
+    </div>
+    <div class="bg-yellow-400 text-blue-900 px-3 py-1 rounded-full text-xs font-bold inline-block">
+        رصيد الصندوق: <span id="box-val">0</span> ر.ي
+    </div>
+</div>
+
+<!-- القوائم الرئيسية -->
+<div class="grid grid-cols-2 gap-4 p-4 no-print">
+    <div class="nav-card text-center" onclick="openAction('sales')">
+        <i class="fas fa-shopping-cart text-blue-600 text-3xl mb-2"></i>
+        <div class="font-bold text-gray-700">المبيعات</div>
+    </div>
+    <div class="nav-card text-center" onclick="openAction('purchases')">
+        <i class="fas fa-truck-loading text-red-600 text-3xl mb-2"></i>
+        <div class="font-bold text-gray-700">المشتريات</div>
+    </div>
+    <div class="nav-card text-center" onclick="openAction('payments')">
+        <i class="fas fa-money-bill-wave text-green-600 text-3xl mb-2"></i>
+        <div class="font-bold text-gray-700">قبض/صرف</div>
+    </div>
+    <div class="nav-card text-center" onclick="openAction('stock')">
+        <i class="fas fa-boxes text-purple-600 text-3xl mb-2"></i>
+        <div class="font-bold text-gray-700">المخزون/الأصناف</div>
+    </div>
+</div>
+
+<!-- القوائم الفرعية -->
+<div class="px-4 space-y-3 no-print">
+    <div class="bg-white rounded-xl shadow-sm overflow-hidden border">
+        <div class="bg-blue-700 text-white p-3 flex justify-between items-center cursor-pointer" onclick="toggleDrop('drop-entries')">
+            <span class="font-bold">قيود وحسابات</span>
+            <i class="fas fa-chevron-down"></i>
+        </div>
+        <div id="drop-entries" class="dropdown-content">
+            <div class="menu-item"><span>قيد يومي</span><i class="fas fa-pen-nib text-gray-400"></i></div>
+            <div class="menu-item" onclick="openAction('add-acc')"><span>إضافة حساب</span><i class="fas fa-user-plus text-gray-400"></i></div>
+            <div class="menu-item"><span>دليل الحسابات</span><i class="fas fa-sitemap text-gray-400"></i></div>
+        </div>
+    </div>
+    <div class="bg-white rounded-xl shadow-sm overflow-hidden border">
+        <div class="bg-blue-700 text-white p-3 flex justify-between items-center cursor-pointer" onclick="toggleDrop('drop-reports')">
+            <span class="font-bold">التقارير</span>
+            <i class="fas fa-chevron-down"></i>
+        </div>
+        <div id="drop-reports" class="dropdown-content">
+            <div class="menu-item" onclick="generateReport('daily')"><span>العمليات اليومية</span><i class="fas fa-print text-blue-500"></i></div>
+            <div class="menu-item" onclick="generateReport('debt')"><span>كشف المديونية</span><i class="fas fa-print text-blue-500"></i></div>
+            <div class="menu-item" onclick="generateReport('inventory')"><span>المخزون المتبقي</span><i class="fas fa-print text-blue-500"></i></div>
+        </div>
+    </div>
+</div>
+
+<!-- المودال -->
+<div id="modal" class="fixed inset-0 bg-black/60 hidden z-[100] p-4 no-print">
+    <div class="bg-white rounded-2xl w-full max-w-md mx-auto mt-10 overflow-hidden shadow-2xl">
+        <div class="p-4 bg-gray-100 border-b flex justify-between items-center">
+            <h3 id="modal-title" class="font-bold text-blue-900"></h3>
+            <button onclick="closeModal()" class="text-2xl">&times;</button>
+        </div>
+        <div id="modal-body" class="p-4"></div>
+    </div>
+</div>
+
+<script>
+/* ===== قاعدة البيانات الوهمية ===== */
+let db = JSON.parse(localStorage.getItem('yousifi_db')) || {
+    accs: [{id: 1, name: 'الصندوق الرئيسي', type: 'صندوق', bal: 0}],
+    logs: [],
+    items: [],
+    stock: [],
+    sales: [],
+    purchases: []
+};
+
+function save() { 
+    localStorage.setItem('yousifi_db', JSON.stringify(db));
+    document.getElementById('box-val').innerText = db.accs[0].bal.toLocaleString();
+}
+
+/* ===== قوائم المودال ===== */
+function toggleDrop(id) { document.getElementById(id).classList.toggle('active'); }
+function closeModal() { document.getElementById('modal').classList.add('hidden'); }
+
+/* ===== فتح المودال ===== */
+function openAction(type){
+    const m = document.getElementById('modal');
+    const t = document.getElementById('modal-title');
+    const b = document.getElementById('modal-body');
+    m.classList.remove('hidden');
+    if(type==='add-acc'){
+        t.innerText="تعريف حساب جديد";
+        b.innerHTML=`
+            <input type="text" id="new-name" placeholder="اسم الحساب" class="w-full p-3 border rounded-lg mb-3">
+            <select id="new-type" class="w-full p-3 border rounded-lg mb-4">
+                <option value="عميل">عميل</option>
+                <option value="مورد">مورد</option>
+            </select>
+            <button onclick="addAccount()" class="w-full bg-blue-600 text-white p-3 rounded-lg font-bold">حفظ الحساب</button>
+        `;
+    }
+}
+
+/* ===== إضافة حساب ===== */
+function addAccount(){
+    const name=document.getElementById('new-name').value;
+    const type=document.getElementById('new-type').value;
+    if(name){
+        db.accs.push({id:Date.now(),name,type,bal:0});
+        save(); closeModal(); alert("تمت الإضافة");
+    }
+}
+
+/* ===== إضافة صنف جديد ===== */
+function addItem(name, price){
+    if(name && price){
+        db.items.push({id:Date.now(),name,price});
+        save();
+    }
+}
+
+/* ===== إضافة المخزون ===== */
+function addStock(itemId, qty){
+    let existing=db.stock.find(s=>s.itemId===itemId);
+    if(existing) existing.qty+=qty;
+    else db.stock.push({itemId,qty});
+    save();
+}
+
+/* ===== إضافة فواتير البيع ===== */
+function addSale(accId, itemsList, paymentType){
+    let total=itemsList.reduce((sum,it)=>sum+it.price*it.qty,0);
+    db.sales.push({id:Date.now(),accId,items:itemsList,paymentType,total});
+    let acc=db.accs.find(a=>a.id===accId);
+    if(paymentType==='نقدي') acc.bal+=total;
+    save();
+}
+
+/* ===== إضافة فواتير الشراء ===== */
+function addPurchase(accId, itemsList, paymentType){
+    let total=itemsList.reduce((sum,it)=>sum+it.price*it.qty,0);
+    db.purchases.push({id:Date.now(),accId,items:itemsList,paymentType,total});
+    let acc=db.accs.find(a=>a.id===accId);
+    if(paymentType==='نقدي') acc.bal-=total;
+    save();
+}
+
+/* ===== الطباعة PDF (عربية) ===== */
+function generateReport(type){
+    let content="", title="";
+    if(type==='debt'){
+        title="كشف مديونية الحسابات";
+        content=`<table><thead><tr><th>الحساب</th><th>النوع</th><th>الرصيد</th></tr></thead><tbody>`;
+        db.accs.forEach(a=>content+=`<tr><td>${a.name}</td><td>${a.type}</td><td>${a.bal}</td></tr>`);
+        content+=`</tbody></table>`;
+    } else if(type==='inventory'){
+        title="المخزون المتبقي";
+        content=`<table><thead><tr><th>الصنف</th><th>الكمية</th></tr></thead><tbody>`;
+        db.stock.forEach(s=>{
+            let item=db.items.find(i=>i.id===s.itemId);
+            if(item) content+=`<tr><td>${item.name}</td><td>${s.qty}</td></tr>`;
+        });
+        content+=`</tbody></table>`;
+    } else if(type==='daily'){
+        title="العمليات اليومية";
+        content=`<table><thead><tr><th>العملية</th><th>القيمة</th></tr></thead><tbody>`;
+        db.logs.forEach(l=>content+=`<tr><td>${l.desc}</td><td>${l.amount}</td></tr>`);
+        content+=`</tbody></table>`;
+    }
+    const win=window.open('','','width=800,height=600');
+    win.document.write(`<html dir="rtl"><head><meta charset="UTF-8"><title>${title}</title>
+    <style>body{font-family:'Tajawal',sans-serif;padding:20px}table{width:100%;border-collapse:collapse}th,td{border:1px solid #000;padding:8px;text-align:center}</style>
+    </head><body><h1 style="text-align:center">${title}</h1>${content}<script>window.onload=function(){window.print();window.close();}<\/script></body></html>`);
+    win.document.close();
+}
+
+/* ===== تهيئة الصندوق ===== */
+save();
+</script>
+</body>
+</html>
